@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TipSplit — Tip Calculator & Bill Splitter</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap');
+
+    :root {
+      --bg: #0d0d0d;
+      --surface: #161616;
+      --surface2: #1e1e1e;
+      --border: #2a2a2a;
+      --text: #f0ede8;
+      --muted: #888;
+      --accent: #c8f06a;
+      --accent-dim: #8fb840;
+      --danger: #f06a6a;
+      --danger-dim: #b04040;
+      --radius: 12px;
+      --mono: 'DM Mono', monospace;
+      --display: 'Syne', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--display);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem 1rem 4rem;
+    }
+
+    header {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 2rem;
+      padding-top: 0.5rem;
+    }
+
+    header h1 {
+      font-size: 1.7rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--text);
+    }
+
+    header .dot {
+      width: 8px; height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+      margin-bottom: 4px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.25rem;
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    /* Input fields */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 1rem;
+    }
+
+    .field:last-child { margin-bottom: 0; }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-prefix {
+      position: absolute;
+      left: 14px;
+      font-family: var(--mono);
+      font-size: 15px;
+      color: var(--muted);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    input[type="number"], input[type="text"] {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 16px;
+      padding: 12px 14px 12px 38px;
+      outline: none;
+      transition: border-color 0.15s;
+      -moz-appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    input[type="number"].no-prefix,
+    input[type="text"].no-prefix {
+      padding-left: 14px;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(200,240,106,0.12);
+    }
+
+    input.error {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(240,106,106,0.12);
+    }
+
+    .error-msg {
+      font-size: 11px;
+      color: var(--danger);
+      font-weight: 500;
+      letter-spacing: 0.3px;
+      min-height: 16px;
+    }
+
+    /* Currency selector */
+    .currency-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 1rem;
+    }
+
+    .currency-btn {
+      flex: 1;
+      padding: 8px 4px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+    }
+
+    .currency-btn:hover { border-color: #444; color: var(--text); }
+    .currency-btn.active {
+      background: rgba(200,240,106,0.1);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Tip presets */
+    .tip-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 1rem;
+    }
+
+    .tip-btn {
+      padding: 10px 4px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+    }
+
+    .tip-btn:hover { border-color: #444; color: var(--text); }
+    .tip-btn.active {
+      background: rgba(200,240,106,0.1);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* People counter */
+    .people-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .people-btn {
+      width: 40px; height: 40px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 20px;
+      font-weight: 400;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+
+    .people-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .people-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .people-count {
+      flex: 1;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .people-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+
+    /* Results card */
+    .results-card {
+      background: var(--accent);
+      border-radius: var(--radius);
+      padding: 1.5rem 1.25rem;
+      color: #0d1f00;
+    }
+
+    .results-card .section-label {
+      color: rgba(0,0,0,0.5);
+    }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(0,0,0,0.12);
+    }
+
+    .result-row:last-of-type { border-bottom: none; }
+
+    .result-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: rgba(0,0,0,0.5);
+    }
+
+    .result-value {
+      font-family: var(--mono);
+      font-size: 18px;
+      font-weight: 500;
+      color: #0d1f00;
+    }
+
+    .result-value.big {
+      font-size: 26px;
+      font-weight: 500;
+    }
+
+    .per-person-section {
+      margin-top: 1rem;
+      background: rgba(0,0,0,0.1);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .per-person-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: rgba(0,0,0,0.5);
+      margin-bottom: 6px;
+    }
+
+    .per-person-value {
+      font-family: var(--mono);
+      font-size: 32px;
+      font-weight: 500;
+      color: #0d1f00;
+      letter-spacing: -1px;
+    }
+
+    .per-person-note {
+      font-size: 11px;
+      color: rgba(0,0,0,0.45);
+      margin-top: 4px;
+    }
+
+    /* Empty state */
+    .empty-results {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem 1.25rem;
+      text-align: center;
+    }
+
+    .empty-results p {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    /* Reset button */
+    .reset-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 12px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      font-family: var(--display);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: all 0.15s;
+      margin-top: 0.5rem;
+    }
+
+    .reset-btn:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* Rounding note */
+    .rounding-note {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      padding: 0 1rem;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>TipSplit</h1>
+  <div class="dot"></div>
+</header>
+
+<div class="app" id="app">
+
+  <!-- Currency -->
+  <div class="card">
+    <div class="section-label">Currency</div>
+    <div class="currency-row" id="currency-row">
+      <button class="currency-btn active" data-symbol="Rs" data-code="PKR">Rs (PKR)</button>
+      <button class="currency-btn" data-symbol="$" data-code="USD">$ (USD)</button>
+      <button class="currency-btn" data-symbol="€" data-code="EUR">€ (EUR)</button>
+      <button class="currency-btn" data-symbol="£" data-code="GBP">£ (GBP)</button>
+    </div>
+
+    <!-- Bill Amount -->
+    <div class="field">
+      <label for="bill">Bill Amount</label>
+      <div class="input-wrapper">
+        <span class="input-prefix" id="currency-prefix">Rs</span>
+        <input type="number" id="bill" min="0" step="0.01" placeholder="0.00" autocomplete="off" />
+      </div>
+      <div class="error-msg" id="bill-error"></div>
+    </div>
+  </div>
+
+  <!-- Tip -->
+  <div class="card">
+    <div class="section-label">Tip Percentage</div>
+    <div class="tip-grid" id="tip-presets">
+      <button class="tip-btn" data-tip="5">5%</button>
+      <button class="tip-btn active" data-tip="10">10%</button>
+      <button class="tip-btn" data-tip="15">15%</button>
+      <button class="tip-btn" data-tip="20">20%</button>
+    </div>
+    <div class="field">
+      <label for="custom-tip">Custom %</label>
+      <div class="input-wrapper">
+        <input type="number" id="custom-tip" class="no-prefix" min="0" max="100" step="1" placeholder="Enter custom tip %" autocomplete="off" />
+      </div>
+      <div class="error-msg" id="tip-error"></div>
+    </div>
+  </div>
+
+  <!-- People -->
+  <div class="card">
+    <div class="section-label">Split Between</div>
+    <div class="people-row">
+      <button class="people-btn" id="dec-people" aria-label="Remove person">−</button>
+      <div style="flex:1; text-align:center;">
+        <div class="people-count" id="people-display">1</div>
+        <div class="people-label" id="people-label">person</div>
+      </div>
+      <button class="people-btn" id="inc-people" aria-label="Add person">+</button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="results-area"></div>
+
+  <button class="reset-btn" id="reset-btn" aria-label="Reset calculator">
+    ↺ &nbsp; Reset everything
+  </button>
+
+  <p class="rounding-note">
+    Rounding policy: per-person amounts are rounded up to the nearest whole number so the group never underpays. Any remainder is distributed across people as +1 unit.
+  </p>
+
+</div>
+
+<script>
+  const state = {
+    currency: { symbol: 'Rs', code: 'PKR' },
+    bill: '',
+    tip: 10,
+    people: 1,
+    customTipActive: false
+  };
+
+  const billInput = document.getElementById('bill');
+  const customTipInput = document.getElementById('custom-tip');
+  const peopleDisplay = document.getElementById('people-display');
+  const peopleLabel = document.getElementById('people-label');
+  const billError = document.getElementById('bill-error');
+  const tipError = document.getElementById('tip-error');
+  const currencyPrefix = document.getElementById('currency-prefix');
+  const resultsArea = document.getElementById('results-area');
+
+  function fmt(num, symbol) {
+    if (symbol === 'Rs') return `Rs\u00a0${num.toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+    return `${symbol}${num.toFixed(2)}`;
+  }
+
+  function validate() {
+    let valid = true;
+    const bill = parseFloat(state.bill);
+    const tip = state.tip;
+
+    billError.textContent = '';
+    tipError.textContent = '';
+    billInput.classList.remove('error');
+    customTipInput.classList.remove('error');
+
+    if (state.bill !== '' && (isNaN(bill) || bill < 0)) {
+      billError.textContent = 'Bill must be a positive number.';
+      billInput.classList.add('error');
+      valid = false;
+    }
+
+    if (isNaN(tip) || tip < 0 || tip > 100) {
+      tipError.textContent = 'Tip must be between 0 and 100.';
+      if (state.customTipActive) customTipInput.classList.add('error');
+      valid = false;
+    }
+
+    return valid;
+  }
+
+  function render() {
+    const valid = validate();
+    const bill = parseFloat(state.bill);
+
+    if (!valid || state.bill === '' || isNaN(bill)) {
+      resultsArea.innerHTML = `
+        <div class="empty-results">
+          <p>Enter a bill amount to see the split</p>
+        </div>`;
+      return;
+    }
+
+    const tipAmount = bill * (state.tip / 100);
+    const total = bill + tipAmount;
+    const n = state.people;
+    const sym = state.currency.symbol;
+
+    // Rounding: round each person up so group never underpays
+    const rawPerPerson = total / n;
+    const perPersonRounded = Math.ceil(rawPerPerson * 100) / 100;
+
+    // For whole currencies (PKR), round up to whole unit
+    const isWhole = sym === 'Rs';
+    const perPersonDisplay = isWhole ? Math.ceil(rawPerPerson) : perPersonRounded;
+
+    const perPersonNote = n > 1
+      ? `Each of ${n} people pays ${fmt(perPersonDisplay, sym)} (rounded up — group never underpays)`
+      : `Just you! Total bill + tip.`;
+
+    resultsArea.innerHTML = `
+      <div class="results-card" role="region" aria-label="Calculation results">
+        <div class="section-label">Summary</div>
+        <div class="result-row">
+          <span class="result-label">Bill</span>
+          <span class="result-value">${fmt(bill, sym)}</span>
+        </div>
+        <div class="result-row">
+          <span class="result-label">Tip (${state.tip}%)</span>
+          <span class="result-value">${fmt(tipAmount, sym)}</span>
+        </div>
+        <div class="result-row">
+          <span class="result-label">Grand Total</span>
+          <span class="result-value big">${fmt(total, sym)}</span>
+        </div>
+        <div class="per-person-section">
+          <div class="per-person-label">Per Person</div>
+          <div class="per-person-value" aria-live="polite">${fmt(perPersonDisplay, sym)}</div>
+          <div class="per-person-note">${perPersonNote}</div>
+        </div>
+      </div>`;
+  }
+
+  // Bill input
+  billInput.addEventListener('input', (e) => {
+    state.bill = e.target.value;
+    render();
+  });
+
+  // Tip presets
+  document.getElementById('tip-presets').addEventListener('click', (e) => {
+    const btn = e.target.closest('.tip-btn');
+    if (!btn) return;
+    state.tip = parseInt(btn.dataset.tip);
+    state.customTipActive = false;
+    customTipInput.value = '';
+    document.querySelectorAll('.tip-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  });
+
+  // Custom tip
+  customTipInput.addEventListener('input', (e) => {
+    const val = parseFloat(e.target.value);
+    state.customTipActive = true;
+    document.querySelectorAll('.tip-btn').forEach(b => b.classList.remove('active'));
+    if (e.target.value === '') {
+      state.tip = 0;
+      state.customTipActive = false;
+    } else {
+      state.tip = isNaN(val) ? NaN : val;
+    }
+    render();
+  });
+
+  // People
+  document.getElementById('inc-people').addEventListener('click', () => {
+    if (state.people < 99) {
+      state.people++;
+      updatePeople();
+      render();
+    }
+  });
+
+  document.getElementById('dec-people').addEventListener('click', () => {
+    if (state.people > 1) {
+      state.people--;
+      updatePeople();
+      render();
+    }
+  });
+
+  function updatePeople() {
+    peopleDisplay.textContent = state.people;
+    peopleLabel.textContent = state.people === 1 ? 'person' : 'people';
+    document.getElementById('dec-people').disabled = state.people <= 1;
+  }
+
+  // Currency
+  document.getElementById('currency-row').addEventListener('click', (e) => {
+    const btn = e.target.closest('.currency-btn');
+    if (!btn) return;
+    state.currency = { symbol: btn.dataset.symbol, code: btn.dataset.code };
+    currencyPrefix.textContent = btn.dataset.symbol;
+    document.querySelectorAll('.currency-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  });
+
+  // Reset
+  document.getElementById('reset-btn').addEventListener('click', () => {
+    state.bill = '';
+    state.tip = 10;
+    state.people = 1;
+    state.customTipActive = false;
+    billInput.value = '';
+    customTipInput.value = '';
+    billError.textContent = '';
+    tipError.textContent = '';
+    billInput.classList.remove('error');
+    customTipInput.classList.remove('error');
+    document.querySelectorAll('.tip-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.tip === '10');
+    });
+    document.querySelectorAll('.currency-btn').forEach((b, i) => {
+      b.classList.toggle('active', i === 0);
+    });
+    state.currency = { symbol: 'Rs', code: 'PKR' };
+    currencyPrefix.textContent = 'Rs';
+    updatePeople();
+    render();
+  });
+
+  // Keyboard: Enter on bill goes to custom tip, Enter on tip goes to people
+  billInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') customTipInput.focus();
+  });
+
+  // Init
+  updatePeople();
+  render();
+</script>
+</body>
+</html>
